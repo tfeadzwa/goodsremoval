@@ -1,0 +1,114 @@
+<!-- Add Asset Dialog -->
+<p-dialog [autoZIndex]="true" [baseZIndex]="8" [style]="{width: '450px'}" [(visible)]="this.asset_service.addDialog"
+  [modal]="true" styleClass="p-fluid">
+
+  <ng-template pTemplate="header">
+    <div class="d-flex flex-row flex-fill  justify-content-center">
+      <div class="h4 text-center font-weight-bold ">Add Asset</div>
+
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+
+    <app-add-asset></app-add-asset>
+
+
+  </ng-template>
+
+
+</p-dialog>
+<!-- Add Asset Dialog -->
+
+
+<div class="card">
+
+  <div class="text-center  h3 font-weight-bolder black-text">GOODS REMOVAL APPROVAL</div>
+
+
+  <p-table #ptable [paginator]="true" [autoLayout]="true" [rows]="50" [showCurrentPageReport]="true"
+    [columnResizeMode]="'fit'" currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+    [rowsPerPageOptions]="[50,100,150]" responsiveLayout="scroll" [scrollable]="true" scrollHeight="400px"
+    selectionMode="single" [value]="this.asset_service.getAssets()" #ptableInvoice styleClass="p-datatable-gridlines
+    p-datatable-striped p-datatable-sm" [responsive]="true">
+
+
+    <ng-template pTemplate="caption">
+
+      <div class="d-flex flex-row justify-content-between flex-fill ">
+
+        <!--
+
+        <div class="px-2 ml-auto d-flex flex-row">
+          <div class="px-2 ml-auto">
+            <button class="btn btn-primary rounded-pill btn-lg" (click)="this.asset_service.addDialog=true;">
+              <small class="font-weight-bold">ADD</small>
+            </button>
+          </div>
+
+
+        </div> -->
+      </div>
+
+    </ng-template>
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="">NAME</th>
+        <th class="">BRAND</th>
+        <th class="">SERIAL</th>
+        <th class="">SOURCE</th>
+        <th class="">DESTINATION</th>
+        <th class="">STATUS</th>
+        <th class="">APPROVE</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-asset let-rowIndex="rowIndex">
+
+
+
+      <tr *ngIf="getView(asset)">
+
+
+        <td class="">
+
+          <div class="3">{{asset.name}}</div>
+
+
+
+        </td>
+        <td>{{asset.brand}}</td>
+        <td>{{asset.serial }}</td>
+        <td>{{asset.source}}</td>
+        <td>{{asset.destination}}</td>
+        <td>{{asset.status}}</td>
+        <td>
+
+          <div class="d-flex flex-row">
+
+
+            <button class="btn btn-success" (click)="this.approveAsset(asset.id,true,asset.status)">Yes</button>
+
+            <button class="btn btn-danger" (click)="this.approveAsset(asset.id,false,asset.status)">No</button>
+          </div>
+        </td>
+      </tr>
+
+
+
+
+
+    </ng-template>
+
+
+
+    <ng-template pTemplate="summary">
+      <div class="p-d-flex p-ai-center p-jc-between">
+        In total there are {{ this.asset_service.getAssets().length }}
+        Assets
+
+      </div>
+    </ng-template>
+  </p-table>
+</div>

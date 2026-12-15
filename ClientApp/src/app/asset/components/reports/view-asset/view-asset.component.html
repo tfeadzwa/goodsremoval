@@ -1,0 +1,47 @@
+<form [formGroup]="viewAssetForm" class="border border-light ">
+
+  <!-- <p class="h4 mb-4 text-center">Delivery Details</p> -->
+
+
+
+  <div class="form-row mb-1">
+
+    <div class="col">
+      <label for="name">Name</label>
+      <input formControlName="name" type="text" id="name" class="form-control mb-2">
+
+
+      <label for="price">Brand</label>
+      <input formControlName="brand" id="brand" class="form-control mb-1">
+
+
+      <label for="price">Source</label>
+      <input formControlName="source" id="brand" class="form-control mb-1">
+
+<label for="price">destination</label>
+<input formControlName="destination" id="brand" class="form-control mb-1">
+
+
+      <label for="serial" class="mt-2">Serial</label>
+      <input formControlName="serial" type="text" id="serial" class="form-control mb-1">
+
+
+      <label for="description" class="mt-2">Description</label>
+      <input formControlName="description" type="text" id="description" class="form-control mb-1">
+
+
+      <h5>Specs</h5>
+      <p-chips [style]="{'width':'100%','margin-bottom':'20px'}" formControlName="specs" separator=","
+        placeholder="Hint: a, b c"></p-chips>
+
+
+    </div>
+  </div>
+
+
+
+
+
+
+  <!-- Command buttons -->
+</form>

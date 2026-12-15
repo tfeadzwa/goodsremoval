@@ -1,0 +1,56 @@
+<form [formGroup]="addAssetForm" class="border border-light ">
+
+  <!-- <p class="h4 mb-4 text-center">Delivery Details</p> -->
+
+
+
+  <div class="form-row mb-1">
+
+    <div class="col">
+      <label for="name">Name</label>
+      <input formControlName="name" type="text" id="name" class="form-control mb-2">
+
+
+      <label for="price">Brand</label>
+      <input formControlName="brand"  id="brand" class="form-control mb-1">
+
+
+      <label for="source">Organization Source</label>
+      <p-dropdown formControlName="source" [options]="this.asset_service.getOrganization()"
+        [style]="{'width':'100px','margi':'4px'}" optionLabel="name" optionValue="id" styleClass="w-100"
+        [filter]="false" [showClear]="false" placeholder="choose source" name="source">
+      </p-dropdown>
+
+      <label for="destination">Organization Destination</label>
+      <p-dropdown formControlName="destination" [options]="this.asset_service.getOrganization()"
+        [style]="{'width':'100px','margi':'4px'}" optionLabel="name" optionValue="id" styleClass="w-100" [filter]="false"
+        [showClear]="false" placeholder="choose destination" name="destination">
+      </p-dropdown>
+
+      <label for="serial" class="mt-2">Serial</label>
+      <input formControlName="serial" type="text" id="serial" class="form-control mb-1">
+
+
+      <label for="description" class="mt-2">Description</label>
+      <input formControlName="description" type="text" id="description" class="form-control mb-1">
+
+
+<h5>Specs (each keyword separated by a coma)</h5>
+<p-chips [style]="{'width':'100%','margin-bottom':'20px'}" formControlName="specs" separator=","
+  placeholder="Hint: a, b c"></p-chips>
+
+
+    </div>
+  </div>
+
+
+
+  <div class="d-flex justify-content-center">
+    <button  type="button"
+      class="btn btn-primary px-5" (click)="this.saveAsset();"
+   >SAVE</button>
+  </div>
+
+
+  <!-- Command buttons -->
+</form>

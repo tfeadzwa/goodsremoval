@@ -1,0 +1,8 @@
+.git
+**/node_modules
+**/__pycache__
+**/.venv
+**/.angular
+ClientApp/distro
+static_cdn
+*.sqlite3

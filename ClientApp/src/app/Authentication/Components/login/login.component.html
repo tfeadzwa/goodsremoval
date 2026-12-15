@@ -1,0 +1,71 @@
+<main class="auth-layout">
+  <section class="auth-brand" aria-labelledby="portal-title">
+    <div class="auth-brand-inner">
+      <div class="brand-lockup">
+        <img src="assets/images/gzu.jpg" alt="Great Zimbabwe University crest">
+        <div><strong>Great Zimbabwe University</strong><span>ICT Department</span></div>
+      </div>
+      <div class="auth-story">
+        <div class="auth-label"><i class="pi pi-inbox" aria-hidden="true"></i> Goods Removal System</div>
+        <h1 id="portal-title">Campus asset<br>relocations</h1>
+        <p>Request, approve, and track ICT equipment as it moves between campuses.</p>
+      </div>
+      <div class="auth-route" aria-hidden="true">
+        <span><i class="pi pi-file"></i></span><b></b>
+        <span><i class="pi pi-check"></i></span><b></b>
+        <span><i class="pi pi-send"></i></span><b></b>
+        <span><i class="pi pi-map-marker"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="auth-main" aria-labelledby="signin-title">
+    <div class="auth-content">
+      <span class="auth-icon" aria-hidden="true"><i class="pi pi-lock"></i></span>
+      <h2 id="signin-title">{{ headings[mode] }}</h2>
+      <p class="muted" [ngSwitch]="mode">
+        <ng-container *ngSwitchCase="'signin'">Use your university email and password to access the system.</ng-container>
+        <ng-container *ngSwitchCase="'verify'">Enter the six-digit code sent to {{ form.controls.email.value }}.</ng-container>
+        <ng-container *ngSwitchCase="'request'">We’ll email a password reset link to your university address.</ng-container>
+        <ng-container *ngSwitchCase="'reset'">Choose a new password of at least eight characters.</ng-container>
+      </p>
+
+      <div *ngIf="error" class="feedback error" role="alert">{{ error }}</div>
+      <div *ngIf="notice" class="feedback success" role="status">{{ notice }}</div>
+      <button *ngIf="!ready && error" type="button" class="button secondary" (click)="initialize()">Retry connection</button>
+
+      <form *ngIf="ready" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label *ngIf="mode === 'signin' || mode === 'request'" class="field">
+          University email
+          <input type="email" formControlName="email" placeholder="name@gzu.ac.zw" autocomplete="username" maxlength="254" required>
+        </label>
+        <label *ngIf="mode === 'reset' || mode === 'signin'" class="field">
+          {{ mode === 'reset' ? 'New password' : 'Password' }}
+          <span class="password-field">
+            <input [type]="visiblePassword ? 'text' : 'password'" formControlName="password"
+              placeholder="Enter your password" [attr.autocomplete]="mode === 'reset' ? 'new-password' : 'current-password'" required>
+            <button type="button" class="icon-button" [attr.aria-label]="visiblePassword ? 'Hide password' : 'Show password'"
+              (click)="visiblePassword = !visiblePassword">
+              <i class="pi" [ngClass]="visiblePassword ? 'pi-eye-slash' : 'pi-eye'" aria-hidden="true"></i>
+            </button>
+          </span>
+        </label>
+        <label *ngIf="mode === 'verify'" class="field">
+          Verification code
+          <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </label>
+
+        <button *ngIf="mode === 'signin'" class="text-button forgot" type="button" (click)="setMode('request')">Forgot password?</button>
+        <button type="submit" class="button primary sign-in" [disabled]="busy">
+          {{ busy ? 'Please wait…' : ({signin: 'Sign in', verify: 'Verify code', request: 'Send reset link', reset: 'Update password'})[mode] }}
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button *ngIf="mode === 'request' || mode === 'verify'" class="text-button" type="button" (click)="setMode('signin')">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to sign in
+        </button>
+        <a *ngIf="mode === 'reset'" routerLink="/login" class="text-button">Back to sign in</a>
+      </form>
+      <div class="auth-help">Need account access? Contact the GZU ICT Department.</div>
+    </div>
+  </section>
+</main>

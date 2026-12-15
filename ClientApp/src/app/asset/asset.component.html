@@ -1,0 +1,280 @@
+<div *ngIf="!staff" class="boot-state">
+  <img src="assets/images/gzu.jpg" width="60" height="60" alt="Great Zimbabwe University crest">
+  <p *ngIf="loading" role="status">Opening Goods Removal…</p>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <button *ngIf="error" class="button primary" type="button" (click)="initialize()">Retry connection</button>
+</div>
+<div *ngIf="staff as user" class="workspace">
+  <aside class="rail">
+    <a class="brand-lockup rail-brand" routerLink="/status">
+      <img src="assets/images/gzu.jpg" alt="">
+      <div><strong>Goods Removal</strong><span>Great Zimbabwe University</span></div>
+    </a>
+    <nav aria-label="Workspace" class="rail-links">
+      <ng-container *ngFor="let entry of pages">
+        <a *ngIf="canAccess(entry[1])" [routerLink]="['/', entry[0]]" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <i class="pi" [ngClass]="entry[1].icon" aria-hidden="true"></i><span>{{ entry[1].label }}</span>
+          <span *ngIf="queueSize && (entry[0] === 'approvals' || entry[0] === 'security-check')" class="queue-count">{{ queueSize }}</span>
+        </a>
+      </ng-container>
+    </nav>
+    <div class="rail-footer">
+      <div class="rail-campus"><i class="pi pi-map-marker" aria-hidden="true"></i>
+        <div><strong>{{ user.campus_name }}</strong><span>{{ user.role_name }}</span></div>
+      </div>
+      <button type="button" class="rail-signout" (click)="signOut()" [disabled]="signingOut">
+        <i class="pi pi-sign-out" aria-hidden="true"></i> {{ signingOut ? 'Signing out…' : 'Sign out' }}
+      </button>
+    </div>
+  </aside>
+  <div class="work-area">
+    <header class="topbar">
+      <div class="crumb"><span>ICT Department</span><i class="pi pi-angle-right" aria-hidden="true"></i><strong>{{ currentPage.label }}</strong></div>
+      <button class="account-button" type="button" (click)="show('profile')" aria-label="Edit your profile">
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="account-name"><strong>{{ user.name }}</strong><small>{{ user.role_name }}</small></span>
+        <i class="pi pi-angle-down" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <main class="workspace-main">
+      <div class="page-heading">
+        <div><h1>{{ currentPage.title }}</h1><p>{{ currentPage.description }}</p></div>
+        <div class="page-actions">
+          <button class="button secondary" type="button" (click)="error && !campuses.length ? initialize() : refresh()" [disabled]="loading || refreshing">
+            <i class="pi pi-refresh" aria-hidden="true"></i> {{ refreshing ? 'Refreshing…' : 'Refresh' }}
+          </button>
+          <button *ngIf="user.role === 'collector' && (page === 'status' || page === 'removals')" class="button primary"
+            type="button" (click)="show('new')" [disabled]="loading || !destinationOptions.length">
+            <i class="pi pi-plus" aria-hidden="true"></i> New relocation
+          </button>
+          <button *ngIf="page === 'reports'" class="button primary" type="button" (click)="exportReport()" [disabled]="loading || exporting || filtersInvalid">
+            <i class="pi pi-download" aria-hidden="true"></i> {{ exporting ? 'Downloading…' : 'Export CSV' }}
+          </button>
+        </div>
+      </div>
+      <p *ngIf="error" class="feedback error" role="alert">{{ error }}</p>
+      <p *ngIf="notice" class="feedback success" role="status">{{ notice }}</p>
+      <p *ngIf="!loading && !error && user.role === 'collector' && !destinationOptions.length && (page === 'status' || page === 'removals')"
+        class="feedback" role="status">Add a destination campus in Django administration to create a relocation.</p>
+
+      <ng-container *ngIf="page === 'status' && !loading">
+        <section class="metrics" aria-label="Relocation totals">
+          <article class="metric"><span class="metric-icon neutral"><i class="pi pi-inbox" aria-hidden="true"></i></span>
+            <div><span>All relocations</span><strong>{{ movements.length }}</strong></div>
+          </article>
+          <article class="metric"><span class="metric-icon amber"><i class="pi pi-clock" aria-hidden="true"></i></span>
+            <div><span>Awaiting action</span><strong>{{ pending }}</strong></div>
+          </article>
+          <article class="metric"><span class="metric-icon blue"><i class="pi pi-send" aria-hidden="true"></i></span>
+            <div><span>In transit</span><strong>{{ inTransit }}</strong></div>
+          </article>
+          <article class="metric"><span class="metric-icon green"><i class="pi pi-check-circle" aria-hidden="true"></i></span>
+            <div><span>Completed</span><strong>{{ completed }}</strong></div>
+          </article>
+        </section>
+        <section class="workflow" aria-labelledby="workflow-title">
+          <h2 id="workflow-title">From request to arrival</h2>
+          <ol>
+            <li *ngFor="let stage of stages">
+              <span class="workflow-icon"><i class="pi" [ngClass]="stage.icon" aria-hidden="true"></i></span>
+              <div><strong>{{ stage.title }}</strong><small>{{ stage.text }}</small></div>
+            </li>
+          </ol>
+        </section>
+      </ng-container>
+
+      <section class="records" aria-labelledby="records-title">
+        <div class="records-heading">
+          <div>
+            <h2 id="records-title">{{ page === 'status' ? 'Recent activity' : page === 'reports' ? 'Completed relocations' :
+              page === 'approvals' || page === 'security-check' ? 'Your queue' : page === 'tracking' ? 'Movement history' : 'All requests' }}</h2>
+            <p *ngIf="!loading">{{ filtered.length }} {{ filtered.length === 1 ? 'record' : 'records' }}</p>
+          </div>
+          <div class="filters">
+            <label class="search">
+              <i class="pi pi-search" aria-hidden="true"></i><span class="sr-only">Search relocations</span>
+              <input type="search" placeholder="Search relocations…" maxlength="100" [(ngModel)]="search" (ngModelChange)="pageIndex = 0">
+            </label>
+            <label *ngIf="page === 'status' || page === 'removals' || page === 'tracking'">
+              <span class="sr-only">Filter by status</span>
+              <select [(ngModel)]="status" (ngModelChange)="pageIndex = 0">
+                <option value="">All statuses</option>
+                <ng-container *ngIf="page !== 'tracking'">
+                  <option value="collected">Awaiting Head of Department</option>
+                  <option value="approved_assets">Awaiting Head of Department (legacy)</option>
+                  <option value="approved_hod_first">Awaiting Asset Management</option>
+                  <option value="approved_hod">Awaiting departure check</option>
+                  <option value="declined">Declined</option>
+                </ng-container>
+                <option value="security_source">In transit</option><option value="delivered">Completed</option>
+              </select>
+            </label>
+            <ng-container *ngIf="page === 'reports'">
+              <label class="date-filter">From <input type="date" [(ngModel)]="start" [max]="end || null" (ngModelChange)="pageIndex = 0"></label>
+              <label class="date-filter">To <input type="date" [(ngModel)]="end" [min]="start || null" (ngModelChange)="pageIndex = 0"></label>
+            </ng-container>
+          </div>
+        </div>
+        <p *ngIf="filtersInvalid" class="feedback error" role="alert">Choose an end date on or after the start date.</p>
+        <div *ngIf="loading" class="empty" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><strong>Loading relocations…</strong></div>
+        <div *ngIf="!loading && !filtered.length" class="empty">
+          <span class="metric-icon neutral"><i class="pi pi-inbox" aria-hidden="true"></i></span>
+          <strong>{{ search || status || start || end ? 'No matching relocations' :
+            page === 'approvals' || page === 'security-check' ? 'Your queue is clear' :
+            page === 'reports' ? 'No completed relocations yet' : 'No relocations to show' }}</strong>
+          <p *ngIf="search || status || start || end">Try a different search or filter.</p>
+        </div>
+
+        <div *ngIf="!loading && filtered.length" class="table-scroll" tabindex="0" role="region" aria-label="Relocation records">
+          <table>
+            <thead><tr><th scope="col">Reference</th><th scope="col">Asset</th><th scope="col">Campus route</th>
+              <th scope="col">Status</th><th *ngIf="page === 'tracking'" scope="col">Latest location</th>
+              <th *ngIf="page === 'reports'" scope="col">Completed</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of visible; trackBy: trackRow">
+                <td class="cell-reference"><button type="button" class="reference" (click)="show('details', row)">{{ row.reference }}</button>
+                  <small>{{ row.requested_at | date:'dd MMM yyyy':'+0200' }}</small></td>
+                <td class="cell-asset"><strong>{{ row.name }}</strong><small>{{ row.serial }} <span *ngIf="row.quantity > 1">/ {{ row.quantity }} units</span></small></td>
+                <td class="cell-route"><span class="route-origin">{{ row.source }}</span><small><i class="pi pi-arrow-right" aria-hidden="true"></i> {{ row.destination }}</small></td>
+                <td class="cell-status"><span class="status-pill" [ngClass]="statusClass(row.status)">{{ row.status_label }}</span></td>
+                <td *ngIf="page === 'tracking'" class="cell-extra">
+                  <strong>{{ row.current_location }}</strong>
+                  <small *ngIf="row.location">GPS · {{ row.location.recorded_at | date:'dd MMM HH:mm':'+0200' }}</small>
+                </td>
+                <td *ngIf="page === 'reports'" class="cell-extra">{{ row.completed_at ? ('Completed ' + (row.completed_at | date:'dd MMM yyyy':'+0200')) : 'Completion date unavailable' }}</td>
+                <td class="cell-action">
+                  <button *ngIf="(page === 'approvals' || page === 'security-check') && row.action; else viewButton"
+                    class="button secondary compact" type="button" (click)="show('details', row)">Review <i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+                  <ng-template #viewButton>
+                    <button type="button" class="icon-button" [attr.aria-label]="'View ' + row.reference" (click)="show('details', row)">
+                      <i class="pi pi-angle-right" aria-hidden="true"></i>
+                    </button>
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div *ngIf="!loading && filtered.length > pageSize" class="pagination">
+          <span>Page {{ pageIndex + 1 }}</span>
+          <button class="button secondary compact" type="button" [disabled]="pageIndex === 0" (click)="pageIndex = pageIndex - 1">Previous</button>
+          <button class="button secondary compact" type="button" [disabled]="(pageIndex + 1) * pageSize >= filtered.length" (click)="pageIndex = pageIndex + 1">Next</button>
+        </div>
+      </section>
+      <footer class="workspace-footer">Great Zimbabwe University <span>ICT Department</span></footer>
+    </main>
+  </div>
+</div>
+
+<dialog #panelElement (close)="clearPanel()" (cancel)="saving && $event.preventDefault()" class="workspace-dialog" aria-labelledby="dialog-title">
+  <div class="dialog-top">
+    <div>
+      <p *ngIf="selected && (panel === 'details' || panel === 'confirm')" class="ref-label">{{ selected.reference }}</p>
+      <h2 id="dialog-title">{{ panel === 'new' ? 'New relocation' : panel === 'profile' ? 'Your profile' :
+        panel === 'details' ? selected?.name : action === 'declined' ? 'Decline relocation' : selected?.action_label }}</h2>
+    </div>
+    <button class="icon-button" type="button" aria-label="Close dialog" (click)="closePanel()" [disabled]="saving">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+  <p *ngIf="panelError" class="feedback error" role="alert">{{ panelError }}</p>
+  <form *ngIf="panel === 'new'" [formGroup]="newForm" (ngSubmit)="saveNew()" novalidate>
+    <p class="muted">Requesting as <strong>{{ staff?.name }}</strong> ({{ staff?.ec }}) from {{ staff?.campus_name }}.</p>
+    <div class="form-grid">
+      <label class="field">Model / asset name<input formControlName="name" placeholder="e.g. Latitude 5440" maxlength="60" required></label>
+      <label class="field">Asset type<input formControlName="asset_type" placeholder="e.g. Laptop" maxlength="60" required></label>
+      <label class="field">Serial number<input formControlName="serial" maxlength="100" required></label>
+      <label class="field">Quantity<input type="number" formControlName="quantity" min="1" max="100000" step="1" required></label>
+      <label class="field">Brand (optional)<input formControlName="brand" maxlength="30"></label>
+      <label class="field">Destination campus<select formControlName="destination" required>
+        <option [ngValue]="0" disabled>Select a campus</option>
+        <option *ngFor="let campus of destinationOptions" [ngValue]="campus.id">{{ campus.name }}</option>
+      </select></label>
+      <label class="field full">Reason for relocation<textarea rows="3" formControlName="description" maxlength="500" required></textarea></label>
+      <label class="field full">GPS tracker ID (optional)<input formControlName="tracker_id" maxlength="64"
+        aria-describedby="tracker-help"><small id="tracker-help">Enter the ID registered with the gateway when a tracker is attached.</small></label>
+    </div>
+    <p *ngIf="newForm.touched && newForm.invalid" class="field-warning">Complete the required fields. Use a positive whole number for quantity and letters, digits, colons, hyphens, or underscores for the tracker ID.</p>
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" (click)="closePanel()" [disabled]="saving">Cancel</button>
+      <button class="button primary" type="submit" [disabled]="saving">{{ saving ? 'Submitting…' : 'Submit request' }}</button>
+    </div>
+  </form>
+
+  <ng-container *ngIf="panel === 'details' && selected as row">
+    <div class="detail-route"><span>{{ row.source }}</span><i class="pi pi-arrow-right" aria-hidden="true"></i><span>{{ row.destination }}</span></div>
+    <dl class="details-grid">
+      <div><dt>Status</dt><dd><span class="status-pill" [ngClass]="statusClass(row.status)">{{ row.status_label }}</span></dd></div>
+      <div><dt>Current location</dt><dd>{{ row.current_location }}</dd></div>
+      <div><dt>Serial number</dt><dd>{{ row.serial }}</dd></div>
+      <div><dt>Quantity</dt><dd>{{ row.quantity ?? 'Unavailable in legacy record' }}</dd></div>
+      <div *ngIf="row.asset_type"><dt>Asset type</dt><dd>{{ row.asset_type }}</dd></div>
+      <div *ngIf="row.brand"><dt>Brand</dt><dd>{{ row.brand }}</dd></div>
+      <div><dt>Requested by</dt><dd>{{ row.requester || 'Unavailable in legacy record' }} <span *ngIf="row.requester_ec">({{ row.requester_ec }})</span></dd></div>
+      <div><dt>Requested</dt><dd>{{ row.requested_at | date:'dd MMM yyyy':'+0200' }}</dd></div>
+      <div class="full"><dt>Reason for relocation</dt><dd>{{ row.description }}</dd></div>
+      <div *ngIf="row.specs.length" class="full"><dt>Specifications</dt><dd>{{ row.specs.join(', ') }}</dd></div>
+    </dl>
+    <div *ngIf="row.tracker_id || row.status === 'security_source'" class="location-panel">
+      <i class="pi pi-map-marker" aria-hidden="true"></i>
+      <div><strong>{{ row.location ? 'Last GPS position' : 'GPS position unavailable' }}</strong>
+        <p *ngIf="row.location as fix">{{ fix.latitude }}, {{ fix.longitude }} · {{ fix.recorded_at | date:'dd MMM yyyy, HH:mm':'+0200' }} CAT</p>
+        <p *ngIf="!row.location && row.tracker_id">Waiting for a position from tracker {{ row.tracker_id }}.</p>
+        <p *ngIf="!row.location && !row.tracker_id">Use the departure and arrival checks to follow this transfer.</p>
+      </div>
+      <a *ngIf="row.location" [href]="mapLink(row)" target="_blank" rel="noopener noreferrer" class="text-button">Open map <i class="pi pi-external-link" aria-hidden="true"></i></a>
+    </div>
+    <div class="audit">
+      <h3>Activity history</h3>
+      <p *ngIf="!row.events.length || row.events[0].action !== 'requested'" class="muted">Earlier activity is unavailable for this legacy record.</p>
+      <ol *ngIf="row.events.length">
+        <li *ngFor="let event of row.events"><span class="audit-mark"><i class="pi pi-check" aria-hidden="true"></i></span>
+          <div><strong>{{ event.label }}</strong><p>{{ event.name }} ({{ event.ec }}) · {{ event.campus }} · {{ event.time | date:'dd MMM yyyy, HH:mm':'+0200' }} CAT</p>
+            <p *ngIf="event.note">{{ event.note }}</p></div>
+        </li>
+      </ol>
+    </div>
+    <div class="dialog-actions">
+      <button *ngIf="row.can_decline" class="button danger" type="button" (click)="show('confirm', row, 'declined')">Decline</button>
+      <button *ngIf="row.action" class="button primary" type="button" (click)="show('confirm', row)">{{ row.action_label }}</button>
+      <button *ngIf="!row.action" class="button secondary" type="button" (click)="closePanel()">Close</button>
+    </div>
+  </ng-container>
+
+  <form *ngIf="panel === 'confirm' && selected as row" [formGroup]="confirmForm" (ngSubmit)="saveAction()" novalidate>
+    <p class="muted">{{ row.name }} · {{ row.serial }} · {{ row.source }} to {{ row.destination }}</p>
+    <p>Re-enter your EC number and password to record this action under your account.</p>
+    <div class="form-grid">
+      <label class="field">EC number<input formControlName="ec" maxlength="30" autocomplete="off" required></label>
+      <label class="field">Password<input formControlName="password" type="password" autocomplete="current-password" required></label>
+      <label *ngIf="action === 'departure' || action === 'arrival'" class="check-field full">
+        <input type="checkbox" formControlName="inspected" required> I matched the equipment, serial number, and quantity to this request.
+      </label>
+      <label class="field full">{{ action === 'declined' ? 'Reason for declining' : 'Notes (optional)' }}
+        <textarea rows="2" formControlName="note" maxlength="500" [required]="action === 'declined'"></textarea>
+      </label>
+    </div>
+    <p *ngIf="confirmForm.touched && confirmForm.invalid" class="field-warning">Enter your EC number and password.</p>
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" (click)="show('details', row)" [disabled]="saving">Back to details</button>
+      <button class="button" [ngClass]="action === 'declined' ? 'danger' : 'primary'" type="submit" [disabled]="saving">
+        {{ saving ? 'Confirming…' : action === 'declined' ? 'Confirm decline' : 'Confirm action' }}
+      </button>
+    </div>
+  </form>
+
+  <form *ngIf="panel === 'profile'" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+    <p class="muted">{{ staff?.email }} · {{ staff?.ec }} · {{ staff?.role_name }}</p>
+    <div class="form-grid">
+      <label class="field">First name<input formControlName="first_name" autocomplete="given-name" maxlength="150" required></label>
+      <label class="field">Last name<input formControlName="last_name" autocomplete="family-name" maxlength="150" required></label>
+      <label class="field full">Phone (optional)<input formControlName="phone" autocomplete="tel" maxlength="100"></label>
+    </div>
+    <p *ngIf="profileForm.touched && profileForm.invalid" class="field-warning">Enter your first and last name.</p>
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" (click)="closePanel()" [disabled]="saving">Cancel</button>
+      <button class="button primary" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Save profile' }}</button>
+    </div>
+  </form>
+</dialog>
