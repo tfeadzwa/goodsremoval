@@ -29,14 +29,6 @@ speed-measure-plugin*.json
 .vscode/*
 !.vscode/settings.json
 .vscode/settings.json
-
-# Local credentials, deployment bindings and internal reference files
-.env
-.env.*
-!.env.example
-/ClientApp/.firebaserc
-/Authentication/auto_create_super_user.py
-/documentation/*.vsdx
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
@@ -60,3 +52,12 @@ Thumbs.db
 **/dist
 **/webpack-stats-angular.json
 .vscode/settings.json
+
+# Local credentials, deployment bindings and internal reference files
+.env
+.env.*
+!.env.example
+/ClientApp/.firebaserc
+/Authentication/auto_create_super_user.py
+/documentation/*.vsdx
+/documentation/*.~vsdx
